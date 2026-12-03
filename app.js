@@ -343,7 +343,7 @@
     btnBackHome.disabled = nextState === 'recording' || nextState === 'paused' || nextState === 'uploading';
 
     if (nextState === 'idle') {
-      setStatus('idle', '準備好了');
+      setStatus('idle', '準備中');
       resetVolumeBars(false);
     } else if (nextState === 'recording') {
       setStatus('recording', '錄音中');
