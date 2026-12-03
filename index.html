@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="ruby-fallback">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FFFBF2">
+  <title>錄下我的感謝</title>
+
+  <!-- 優先載入臺灣注音字體：Bpmf Huninn（注音粉圓體） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bpmf+Huninn&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== 首頁說明 ==================== -->
+    <main id="view-home" class="view view-active" aria-label="首頁說明">
+      <header class="app-header">
+        <div class="title-badge" aria-hidden="true">💛</div>
+        <h1 class="app-title" data-zy="錄下我的感謝">錄下我的感謝</h1>
+      </header>
+
+      <section class="home-cards">
+        <article class="info-card card-prompt">
+          <h2 class="card-heading" data-zy="【我要說什麼？】">【我要說什麼？】</h2>
+          <p class="card-text" data-zy="先介紹自己的班級和名字，再說出你想感謝的人。">
+            先介紹自己的班級和名字，再說出你想感謝的人。
+          </p>
+          <div class="example-box">
+            <p class="example-text" data-zy="「我是＿＿班的＿＿＿，我想謝謝＿＿＿。」">
+              「我是＿＿班的＿＿＿，我想謝謝＿＿＿。」
+            </p>
+          </div>
+        </article>
+
+        <article class="info-card card-howto">
+          <h2 class="card-heading" data-zy="【怎麼錄音？】">【怎麼錄音？】</h2>
+          <p class="card-text" data-zy="按「新的錄音」開始說話。說完按「結束錄音」，聽一聽，滿意後按「確認上傳」。">
+            按「新的錄音」開始說話。說完按「結束錄音」，聽一聽，滿意後按「確認上傳」。
+          </p>
+        </article>
+      </section>
+
+      <footer class="home-footer">
+        <button id="btn-start" type="button" class="btn btn-primary btn-hero">
+          <span class="btn-icon" aria-hidden="true">🎙️</span>
+          <span data-zy="點一下開始">點一下開始</span>
+        </button>
+      </footer>
+    </main>
+
+    <!-- ==================== 錄音與試聽頁 ==================== -->
+    <main id="view-record" class="view" aria-label="錄音頁" hidden>
+      <header class="record-header">
+        <button id="btn-back-home" type="button" class="btn-ghost">
+          <span aria-hidden="true">←</span>
+          <span data-zy="回說明頁">回說明頁</span>
+        </button>
+        <h1 class="record-title" data-zy="錄下我的感謝">錄下我的感謝</h1>
+        <div class="header-spacer" aria-hidden="true"></div>
+      </header>
+
+      <div class="prompt-strip" aria-label="句型提醒">
+        <span data-zy="「我是＿＿班的＿＿＿，我想謝謝＿＿＿。」">「我是＿＿班的＿＿＿，我想謝謝＿＿＿。」</span>
+      </div>
+
+      <section class="recorder-layout">
+        <!-- 左側 / 上方：狀態、時間、音量條 / 試聽進度 -->
+        <div class="stage-card">
+          <div id="status-badge" class="status-badge status-idle" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text" data-zy="準備好了">準備好了</span>
+          </div>
+
+          <div id="timer-display" class="timer-display" aria-label="錄音時間">00:00</div>
+
+          <!-- 即時音量條（錄音與暫停時顯示） -->
+          <div id="volume-meter-wrap" class="volume-meter-wrap">
+            <div id="volume-bars" class="volume-bars" aria-label="音量條"></div>
+          </div>
+
+          <!-- 試聽進度條（結束錄音後顯示） -->
+          <div id="playback-wrap" class="playback-wrap" hidden>
+            <div class="progress-track">
+              <div id="playback-fill" class="progress-fill"></div>
+            </div>
+            <div class="playback-times">
+              <span id="playback-current">00:00</span>
+              <span id="playback-total">00:00</span>
+            </div>
+          </div>
+
+          <!-- 上傳中動畫 -->
+          <div id="upload-spinner" class="upload-spinner" hidden>
+            <div class="spinner-ring" aria-hidden="true"></div>
+            <p class="spinner-note" data-zy="正在把你的感謝存起來，請等一下下喔！">
+              正在把你的感謝存起來，請等一下下喔！
+            </p>
+          </div>
+
+          <!-- 提示或錯誤訊息 -->
+          <p id="helper-message" class="helper-message" role="alert" hidden></p>
+        </div>
+
+        <!-- 右側 / 下方：大按鈕操作區 -->
+        <div class="controls-panel">
+          <!-- 狀態 1：尚未開始錄音 -->
+          <div id="controls-idle" class="btn-group">
+            <button id="btn-new-record" type="button" class="btn btn-record btn-xl">
+              <span class="btn-icon" aria-hidden="true">🎙️</span>
+              <span data-zy="新的錄音">新的錄音</span>
+            </button>
+          </div>
+
+          <!-- 狀態 2：錄音中 -->
+          <div id="controls-recording" class="btn-group btn-group-two" hidden>
+            <button id="btn-pause" type="button" class="btn btn-pause btn-lg">
+              <span class="btn-icon" aria-hidden="true">⏸️</span>
+              <span data-zy="暫停錄音">暫停錄音</span>
+            </button>
+            <button id="btn-stop" type="button" class="btn btn-stop btn-lg">
+              <span class="btn-icon" aria-hidden="true">⏹️</span>
+              <span data-zy="結束錄音">結束錄音</span>
+            </button>
+          </div>
+
+          <!-- 狀態 3：暫停錄音中 -->
+          <div id="controls-paused" class="btn-group btn-group-two" hidden>
+            <button id="btn-resume" type="button" class="btn btn-record btn-lg">
+              <span class="btn-icon" aria-hidden="true">🎙️</span>
+              <span data-zy="繼續錄音">繼續錄音</span>
+            </button>
+            <button id="btn-stop-paused" type="button" class="btn btn-stop btn-lg">
+              <span class="btn-icon" aria-hidden="true">⏹️</span>
+              <span data-zy="結束錄音">結束錄音</span>
+            </button>
+          </div>
+
+          <!-- 狀態 4：試聽與上傳 -->
+          <div id="controls-review" class="btn-group btn-group-review" hidden>
+            <button id="btn-play" type="button" class="btn btn-play btn-lg">
+              <span id="btn-play-icon" class="btn-icon" aria-hidden="true">▶️</span>
+              <span id="btn-play-label" data-zy="播放錄音">播放錄音</span>
+            </button>
+            <button id="btn-rerecord" type="button" class="btn btn-secondary btn-lg">
+              <span class="btn-icon" aria-hidden="true">🔄</span>
+              <span data-zy="重新錄一次">重新錄一次</span>
+            </button>
+            <button id="btn-upload" type="button" class="btn btn-upload btn-xl">
+              <span class="btn-icon" aria-hidden="true">☁️</span>
+              <span data-zy="確認上傳">確認上傳</span>
+            </button>
+          </div>
+
+          <!-- 狀態 5：上傳失敗重試 -->
+          <div id="controls-error" class="btn-group btn-group-review" hidden>
+            <button id="btn-retry-upload" type="button" class="btn btn-upload btn-xl">
+              <span class="btn-icon" aria-hidden="true">☁️</span>
+              <span data-zy="重新上傳">重新上傳</span>
+            </button>
+            <button id="btn-play-error" type="button" class="btn btn-play btn-lg">
+              <span id="btn-play-error-icon" class="btn-icon" aria-hidden="true">▶️</span>
+              <span id="btn-play-error-label" data-zy="播放錄音">播放錄音</span>
+            </button>
+            <button id="btn-rerecord-error" type="button" class="btn btn-secondary btn-lg">
+              <span class="btn-icon" aria-hidden="true">🔄</span>
+              <span data-zy="重新錄一次">重新錄一次</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 上傳成功頁 ==================== -->
+    <main id="view-success" class="view" aria-label="上傳成功" hidden>
+      <div class="success-card">
+        <div class="success-icon" aria-hidden="true">🎉</div>
+        <h2 class="success-title" data-zy="上傳成功，謝謝你！">上傳成功，謝謝你！</h2>
+        <button id="btn-next-student" type="button" class="btn btn-primary btn-hero">
+          <span class="btn-icon" aria-hidden="true">👋</span>
+          <span data-zy="換下一位">換下一位</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 確認重錄視窗 ==================== -->
+  <div id="modal-rerecord" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <h2 id="modal-title" class="modal-title" data-zy="確定要重新錄一次嗎？">確定要重新錄一次嗎？</h2>
+      <p class="modal-desc" data-zy="現在這段錄音會被清除喔！">現在這段錄音會被清除喔！</p>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" type="button" class="btn btn-secondary btn-lg">
+          <span data-zy="取消">取消</span>
+        </button>
+        <button id="btn-modal-confirm" type="button" class="btn btn-record btn-lg">
+          <span data-zy="確定重錄">確定重錄</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隱藏的音訊播放器（供試聽使用） -->
+  <audio id="audio-player" preload="auto"></audio>
+
+  <script src="config.js"></script>
+  <script src="zhuyin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
