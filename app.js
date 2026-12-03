@@ -117,13 +117,32 @@
     if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
       return '';
     }
-    const candidates = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/mp4;codecs=mp4a.40.2',
-      'audio/mp4',
-      'audio/ogg;codecs=opus'
-    ];
+    const isAppleMobile =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    // iPhone / iPad Safari 優先選用原生可錄又可直接播放的 audio/mp4
+    const candidates = isAppleMobile
+      ? [
+          'audio/mp4',
+          'audio/mp4;codecs=mp4a.40.2',
+          'audio/webm;codecs=opus',
+          'audio/webm'
+        ]
+      : [
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/mp4',
+          'audio/mp4;codecs=mp4a.40.2',
+          'audio/ogg;codecs=opus'
+        ];
+
+    for (const mime of candidates) {
+      const baseMime = mime.split(';')[0];
+      if (MediaRecorder.isTypeSupported(mime) && audioPlayer.canPlayType(baseMime) !== '') {
+        return mime;
+      }
+    }
     for (const mime of candidates) {
       if (MediaRecorder.isTypeSupported(mime)) {
         return mime;
@@ -355,9 +374,19 @@
     isStopping = false;
     setRecordingButtonsDisabled(false);
 
-    const finalType = recordedMimeType || 'audio/webm';
-    audioBlob = new Blob(audioChunks, { type: finalType });
+    const chunkType = audioChunks[0] && audioChunks[0].type ? audioChunks[0].type : '';
+    const rawType = chunkType || recordedMimeType || 'audio/mp4';
+    let cleanType = rawType.split(';')[0].trim().toLowerCase() || 'audio/mp4';
+    if (cleanType === 'video/mp4') {
+      cleanType = 'audio/mp4';
+    } else if (cleanType === 'video/webm') {
+      cleanType = 'audio/webm';
+    }
+    recordedMimeType = cleanType;
+
+    audioBlob = new Blob(audioChunks, { type: cleanType });
     audioUrl = URL.createObjectURL(audioBlob);
+    audioPlayer.dataset.fallbackUsed = '0';
     audioPlayer.src = audioUrl;
     audioPlayer.load();
 
@@ -535,15 +564,50 @@
     }, 1000);
   }
 
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('READ_FAILED'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   // ==================== 試聽與重錄確認 ====================
-  function togglePlayback() {
-    if (!audioUrl) return;
+  async function togglePlayback() {
+    if (!audioBlob || audioBlob.size === 0) {
+      setHelperMessage('沒有錄到聲音喔！請按「重新錄一次」再試試看。');
+      return;
+    }
+
+    setHelperMessage('');
+
     if (audioPlayer.paused) {
-      audioPlayer.play().then(() => {
+      try {
+        if (!audioPlayer.src && audioUrl) {
+          audioPlayer.src = audioUrl;
+          audioPlayer.load();
+        }
+        await audioPlayer.play();
         syncPlayButtons(true);
-      }).catch(() => {
+      } catch (err) {
+        // iOS Safari 偶爾對 blob: URL 播放失敗，自動改用 data: URL 重試一次
+        if (audioPlayer.dataset.fallbackUsed !== '1') {
+          try {
+            audioPlayer.dataset.fallbackUsed = '1';
+            const dataUrl = await blobToDataUrl(audioBlob);
+            audioPlayer.src = dataUrl;
+            audioPlayer.load();
+            await audioPlayer.play();
+            syncPlayButtons(true);
+            return;
+          } catch (fallbackErr) {
+            // 仍失敗則顯示提示
+          }
+        }
+        syncPlayButtons(false);
         setHelperMessage('無法播放錄音，請再試一次喔！');
-      });
+      }
     } else {
       audioPlayer.pause();
       syncPlayButtons(false);
