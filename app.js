@@ -420,7 +420,7 @@
       clearRecordedAudio();
       resetTimer();
 
-      // 按「新的錄音」才開啟麥克風
+      // 按「開始錄音」才開啟麥克風
       mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -470,7 +470,7 @@
         releaseMicrophone();
         resetTimer();
         setAppState('idle');
-        setHelperMessage('錄音時發生問題，請再按一次「新的錄音」試試看喔！');
+        setHelperMessage('錄音時發生問題，請再按一次「開始錄音」試試看喔！');
       };
 
       // 不使用短 timeslice，確保 iPad Safari 與 Android Chrome 的音檔結尾與長度精準
