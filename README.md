@@ -14,7 +14,7 @@
 學生端採用「唯寫 Google Apps Script 網頁應用程式」上傳，學生無法瀏覽、修改或刪除其他人的錄音。
 
 1. 前往 [Google Apps Script](https://script.google.com/)，以 `nicolas08012000@gmail.com` 登入。
-2. 點選「新專案」，將 `apps-script/Code.gs` 內容全部貼入並儲存（資料夾 ID `1jQze6db1Psrx2qKdzcd-JUaHE8_rU2it` 已預先填好，對應雲端硬碟資料夾「錄下我的感謝－學生錄音」）。
+2. 點選「新專案」，將 `apps-script/Code.gs` 內容全部貼入並儲存（資料夾 ID `1yIAKAh9f62z9cvvW27tRLVb9CHym5Lrs` 已預先填好）。
 3. 點選右上角「部署」→「新增部署作業」→ 類型選擇「網頁應用程式」：
    - 執行身分：**我**
    - 誰可以存取：**所有人**

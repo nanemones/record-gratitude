@@ -19,8 +19,8 @@
  * - 不提供任何列出、讀取、修改或刪除資料夾內其他檔案的功能
  */
 
-// 老師指定的 Google 雲端硬碟資料夾 ID（錄下我的感謝－學生錄音）
-const TARGET_FOLDER_ID = '1jQze6db1Psrx2qKdzcd-JUaHE8_rU2it';
+// 老師指定的 Google 雲端硬碟資料夾 ID
+const TARGET_FOLDER_ID = '1yIAKAh9f62z9cvvW27tRLVb9CHym5Lrs';
 
 // 單一錄音檔上限（20 MB）
 const MAX_BYTES = 20 * 1024 * 1024;
