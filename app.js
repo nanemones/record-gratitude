@@ -79,6 +79,8 @@
   let segmentStartTime = 0;
   let timerIntervalId = null;
   let isUploading = false;
+  let isStopping = false;
+  let stopFallbackTimerId = null;
   let volumeBarNodes = [];
 
   // ==================== 工具函式 ====================
@@ -207,13 +209,18 @@
   // ==================== 計時器 ====================
   function updateTimerDisplay() {
     const totalMs =
-      appState === 'recording'
+      appState === 'recording' && segmentStartTime > 0
         ? elapsedMs + (Date.now() - segmentStartTime)
         : elapsedMs;
     const totalSec = Math.floor(totalMs / 1000);
     timerDisplay.textContent = formatTime(totalSec);
 
-    if (appState === 'recording' && totalSec >= MAX_DURATION_SEC) {
+    if (
+      appState === 'recording' &&
+      segmentStartTime > 0 &&
+      !isStopping &&
+      totalSec >= MAX_DURATION_SEC
+    ) {
       stopRecording();
     }
   }
@@ -332,6 +339,36 @@
     }
   }
 
+  function setRecordingButtonsDisabled(disabled) {
+    btnPause.disabled = disabled;
+    btnStop.disabled = disabled;
+    btnResume.disabled = disabled;
+    btnStopPaused.disabled = disabled;
+  }
+
+  function finalizeRecording() {
+    clearTimeout(stopFallbackTimerId);
+    stopFallbackTimerId = null;
+    if (!isStopping && appState !== 'recording' && appState !== 'paused') {
+      return;
+    }
+    isStopping = false;
+    setRecordingButtonsDisabled(false);
+
+    const finalType = recordedMimeType || 'audio/webm';
+    audioBlob = new Blob(audioChunks, { type: finalType });
+    audioUrl = URL.createObjectURL(audioBlob);
+    audioPlayer.src = audioUrl;
+    audioPlayer.load();
+
+    releaseMicrophone();
+    syncPlayButtons(false);
+    playbackCurrent.textContent = '00:00';
+    playbackTotal.textContent = formatTime(elapsedMs / 1000);
+    playbackFill.style.width = '0%';
+    setAppState('review');
+  }
+
   // ==================== 錄音核心流程 ====================
   async function startNewRecording() {
     setHelperMessage('');
@@ -348,6 +385,9 @@
 
     try {
       btnNewRecord.disabled = true;
+      isStopping = false;
+      clearTimeout(stopFallbackTimerId);
+      stopFallbackTimerId = null;
       clearRecordedAudio();
       resetTimer();
 
@@ -390,28 +430,23 @@
       };
 
       mediaRecorder.onstop = () => {
-        const finalType = recordedMimeType || 'audio/webm';
-        audioBlob = new Blob(audioChunks, { type: finalType });
-        audioUrl = URL.createObjectURL(audioBlob);
-        audioPlayer.src = audioUrl;
-        audioPlayer.load();
-
-        releaseMicrophone();
-        syncPlayButtons(false);
-        playbackCurrent.textContent = '00:00';
-        playbackTotal.textContent = formatTime(elapsedMs / 1000);
-        playbackFill.style.width = '0%';
-        setAppState('review');
+        finalizeRecording();
       };
 
       mediaRecorder.onerror = () => {
+        clearTimeout(stopFallbackTimerId);
+        stopFallbackTimerId = null;
+        isStopping = false;
+        setRecordingButtonsDisabled(false);
         releaseMicrophone();
         resetTimer();
         setAppState('idle');
         setHelperMessage('錄音時發生問題，請再按一次「新的錄音」試試看喔！');
       };
 
-      mediaRecorder.start(250);
+      // 不使用短 timeslice，確保 iPad Safari 與 Android Chrome 的音檔結尾與長度精準
+      mediaRecorder.start();
+      setRecordingButtonsDisabled(false);
       setAppState('recording');
       startTimer();
       startVolumeMeter();
@@ -426,7 +461,7 @@
   }
 
   function pauseRecording() {
-    if (!mediaRecorder || appState !== 'recording') return;
+    if (!mediaRecorder || appState !== 'recording' || isStopping) return;
     try {
       if (mediaRecorder.state === 'recording') {
         mediaRecorder.pause();
@@ -440,7 +475,7 @@
   }
 
   async function resumeRecording() {
-    if (!mediaRecorder || appState !== 'paused') return;
+    if (!mediaRecorder || appState !== 'paused' || isStopping) return;
     try {
       if (audioCtx && audioCtx.state === 'suspended') {
         await audioCtx.resume();
@@ -457,14 +492,47 @@
   }
 
   function stopRecording() {
-    if (!mediaRecorder || (appState !== 'recording' && appState !== 'paused')) return;
+    if (isStopping || !mediaRecorder || (appState !== 'recording' && appState !== 'paused')) {
+      return;
+    }
+    isStopping = true;
+    setRecordingButtonsDisabled(true);
+
+    // 立即靜音麥克風軌道，確保按下「結束錄音」的瞬間不再收進多餘聲音
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((track) => {
+        track.enabled = false;
+      });
+    }
+
     if (appState === 'recording') {
       pauseTimer();
     }
     stopVolumeMeter(false);
-    if (mediaRecorder.state !== 'inactive') {
-      mediaRecorder.stop();
+
+    try {
+      if (mediaRecorder.state === 'paused') {
+        // 部分瀏覽器（如 Safari）在 paused 狀態直接 stop 會延遲或未觸發 onstop，
+        // 因為軌道已先靜音，先 resume 再 stop 不會多錄聲音且能立刻觸發結束
+        mediaRecorder.resume();
+      }
+      if (mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      } else {
+        finalizeRecording();
+        return;
+      }
+    } catch (err) {
+      finalizeRecording();
+      return;
     }
+
+    // 保險逾時：若瀏覽器遲未觸發 onstop，強制完成收尾
+    stopFallbackTimerId = setTimeout(() => {
+      if (isStopping) {
+        finalizeRecording();
+      }
+    }, 1000);
   }
 
   // ==================== 試聽與重錄確認 ====================
